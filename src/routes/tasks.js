@@ -3,7 +3,7 @@ import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
-import { cleanTags } from "../lib/tasks.js";
+import { cleanTags, canMove, withOverdue } from "../lib/tasks.js";
 
 const router = Router();
 
@@ -14,7 +14,7 @@ router.param("taskId", (req, res, next, id) => {
 });
 
 router.get("/:taskId", (req, res) => {
-  res.json(req.task);
+  res.json(withOverdue(req.task));
 });
 
 router.patch(
@@ -24,13 +24,22 @@ router.patch(
     const body = req.body;
     const task = req.task;
 
+    if ("status" in body && !canMove(task.status, body.status)) {
+      throw new HttpError(409, `Cannot move a task from ${task.status} to ${body.status}`);
+    }
+
     if ("title" in body) task.title = body.title.trim();
     if ("priority" in body) task.priority = body.priority;
     if ("dueDate" in body) task.dueDate = body.dueDate;
     if ("tags" in body) task.tags = cleanTags(body.tags);
 
+    if ("status" in body && body.status !== task.status) {
+      task.completedAt = body.status === "done" ? new Date().toISOString() : null;
+      task.status = body.status;
+    }
+
     task.updatedAt = new Date().toISOString();
-    res.json(task);
+    res.json(withOverdue(task));
   },
 );
 
