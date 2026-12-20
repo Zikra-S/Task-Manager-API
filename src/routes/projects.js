@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
+import { validate } from "../middleware/validate.js";
+import { checkProject } from "../validators/project.js";
 
 const router = Router();
 
@@ -9,14 +11,6 @@ router.param("projectId", (req, res, next, id) => {
   if (!req.project) throw new HttpError(404, "Project not found");
   next();
 });
-
-function readName(body) {
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (name.length < 2 || name.length > 50) {
-    throw new HttpError(400, "name must be 2 to 50 characters");
-  }
-  return name;
-}
 
 function checkUnique(name, ownId) {
   const taken = db.projects.some((p) => p.id !== ownId && p.name.toLowerCase() === name.toLowerCase());
@@ -39,8 +33,8 @@ router.get("/", (req, res) => {
   res.json(db.projects);
 });
 
-router.post("/", (req, res) => {
-  const name = readName(req.body);
+router.post("/", validate(checkProject), (req, res) => {
+  const name = req.body.name.trim();
   checkUnique(name);
 
   const project = {
@@ -57,12 +51,16 @@ router.get("/:projectId", (req, res) => {
   res.json(withCounts(req.project));
 });
 
-router.patch("/:projectId", (req, res) => {
-  const name = readName(req.body);
-  checkUnique(name, req.project.id);
+router.patch(
+  "/:projectId",
+  validate((body) => checkProject(body, { partial: true })),
+  (req, res) => {
+    const name = req.body.name.trim();
+    checkUnique(name, req.project.id);
 
-  req.project.name = name;
-  res.json(req.project);
-});
+    req.project.name = name;
+    res.json(req.project);
+  },
+);
 
 export default router;
