@@ -3,7 +3,7 @@ import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkProject } from "../validators/project.js";
-
+import projectTasks from "./projectTasks.js";
 const router = Router();
 
 router.param("projectId", (req, res, next, id) => {
@@ -62,5 +62,5 @@ router.patch(
     res.json(req.project);
   },
 );
-
+router.use("/:projectId/tasks", projectTasks);
 export default router;

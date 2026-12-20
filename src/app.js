@@ -4,6 +4,7 @@ import { logger } from "./middleware/logger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { HttpError } from "./errors.js";
 import projectsRouter from "./routes/projects.js";
+import tasksRouter from "./routes/tasks.js";
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/projects", projectsRouter);
+app.use("/tasks", tasksRouter);
 
 app.get("/boom", () => {
   throw new Error("Something broke");
