@@ -3,7 +3,7 @@ import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
-import { cleanTags, canMove, withOverdue } from "../lib/tasks.js";
+import { cleanTags, canMove, withOverdue, listTasks } from "../lib/tasks.js";
 
 const router = Router();
 
@@ -11,6 +11,10 @@ router.param("taskId", (req, res, next, id) => {
   req.task = db.tasks.find((task) => task.id === Number(id));
   if (!req.task) throw new HttpError(404, "Task not found");
   next();
+});
+
+router.get("/", (req, res) => {
+  res.json(listTasks(db.tasks, req.query));
 });
 
 router.get("/:taskId", (req, res) => {

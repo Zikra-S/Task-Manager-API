@@ -2,13 +2,13 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
-import { cleanTags, withOverdue } from "../lib/tasks.js";
+import { cleanTags, withOverdue, listTasks } from "../lib/tasks.js";
 
 const router = Router({ mergeParams: true });
 
 router.get("/", (req, res) => {
   const tasks = db.tasks.filter((task) => task.projectId === req.project.id);
-  res.json(tasks.map(withOverdue));
+  res.json(listTasks(tasks, req.query));
 });
 
 router.post("/", validate(checkTask), (req, res) => {
