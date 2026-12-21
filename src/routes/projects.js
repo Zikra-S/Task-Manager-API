@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { requireKey } from "../middleware/requireKey.js";
@@ -35,7 +35,7 @@ router.get("/", (req, res) => {
   res.json(db.projects);
 });
 
-router.post("/", validate(checkProject), (req, res) => {
+router.post("/", validate(checkProject), async (req, res) => {
   const name = req.body.name.trim();
   checkUnique(name);
 
@@ -45,6 +45,7 @@ router.post("/", validate(checkProject), (req, res) => {
     createdAt: new Date().toISOString(),
   };
   db.projects.push(project);
+  await save();
 
   res.status(201).location(`/projects/${project.id}`).json(project);
 });
@@ -56,16 +57,18 @@ router.get("/:projectId", (req, res) => {
 router.patch(
   "/:projectId",
   validate((body) => checkProject(body, { partial: true })),
-  (req, res) => {
+  async (req, res) => {
     const name = req.body.name.trim();
     checkUnique(name, req.project.id);
 
     req.project.name = name;
+    await save();
+
     res.json(req.project);
   },
 );
 
-router.delete("/:projectId", requireKey, (req, res) => {
+router.delete("/:projectId", requireKey, async (req, res) => {
   const count = db.tasks.filter((task) => task.projectId === req.project.id).length;
 
   if (count > 0 && req.query.force !== "true") {
@@ -74,6 +77,8 @@ router.delete("/:projectId", requireKey, (req, res) => {
 
   db.tasks = db.tasks.filter((task) => task.projectId !== req.project.id);
   db.projects.splice(db.projects.indexOf(req.project), 1);
+  await save();
+
   res.status(204).end();
 });
 

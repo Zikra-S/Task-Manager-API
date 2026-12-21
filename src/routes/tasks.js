@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { requireKey } from "../middleware/requireKey.js";
@@ -25,7 +25,7 @@ router.get("/:taskId", (req, res) => {
 router.patch(
   "/:taskId",
   validate((body) => checkTask(body, { partial: true })),
-  (req, res) => {
+  async (req, res) => {
     const body = req.body;
     const task = req.task;
 
@@ -44,12 +44,15 @@ router.patch(
     }
 
     task.updatedAt = new Date().toISOString();
+    await save();
+
     res.json(withOverdue(task));
   },
 );
 
-router.delete("/:taskId", requireKey, (req, res) => {
+router.delete("/:taskId", requireKey, async (req, res) => {
   db.tasks.splice(db.tasks.indexOf(req.task), 1);
+  await save();
   res.status(204).end();
 });
 

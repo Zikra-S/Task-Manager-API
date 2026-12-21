@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
 import { cleanTags, withOverdue, listTasks } from "../lib/tasks.js";
@@ -11,7 +11,7 @@ router.get("/", (req, res) => {
   res.json(listTasks(tasks, req.query));
 });
 
-router.post("/", validate(checkTask), (req, res) => {
+router.post("/", validate(checkTask), async (req, res) => {
   const now = new Date().toISOString();
 
   const task = {
@@ -28,6 +28,8 @@ router.post("/", validate(checkTask), (req, res) => {
   };
 
   db.tasks.push(task);
+  await save();
+
   res.status(201).location(`/tasks/${task.id}`).json(withOverdue(task));
 });
 

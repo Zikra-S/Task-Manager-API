@@ -1,11 +1,7 @@
-import { HttpError } from "../errors.js";
+import { randomUUID } from "node:crypto";
 
-export function requireKey(req, res, next) {
-  const key = process.env.API_KEY;
-
-  if (!key || req.get("x-api-key") !== key) {
-    throw new HttpError(401, "Unauthorized");
-  }
-
+export function requestId(req, res, next) {
+  req.id = randomUUID();
+  res.setHeader("X-Request-Id", req.id);
   next();
 }
