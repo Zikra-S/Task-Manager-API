@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
+import { requireKey } from "../middleware/requireKey.js";
 import { checkTask } from "../validators/task.js";
 import { cleanTags, canMove, withOverdue, listTasks } from "../lib/tasks.js";
 
@@ -47,7 +48,7 @@ router.patch(
   },
 );
 
-router.delete("/:taskId", (req, res) => {
+router.delete("/:taskId", requireKey, (req, res) => {
   db.tasks.splice(db.tasks.indexOf(req.task), 1);
   res.status(204).end();
 });

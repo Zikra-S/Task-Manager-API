@@ -2,8 +2,10 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
+import { requireKey } from "../middleware/requireKey.js";
 import { checkProject } from "../validators/project.js";
 import projectTasks from "./projectTasks.js";
+
 const router = Router();
 
 router.param("projectId", (req, res, next, id) => {
@@ -62,5 +64,19 @@ router.patch(
     res.json(req.project);
   },
 );
+
+router.delete("/:projectId", requireKey, (req, res) => {
+  const count = db.tasks.filter((task) => task.projectId === req.project.id).length;
+
+  if (count > 0 && req.query.force !== "true") {
+    throw new HttpError(409, `Project still has ${count} ${count === 1 ? "task" : "tasks"}. Add ?force=true to delete them too`);
+  }
+
+  db.tasks = db.tasks.filter((task) => task.projectId !== req.project.id);
+  db.projects.splice(db.projects.indexOf(req.project), 1);
+  res.status(204).end();
+});
+
 router.use("/:projectId/tasks", projectTasks);
+
 export default router;
